@@ -3,6 +3,7 @@
 Run:  streamlit run app.py
 """
 from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
 
 import pandas as pd
 import plotly.express as px
@@ -12,6 +13,7 @@ import streamlit as st
 API = "https://api-web.nhle.com/v1"
 ACCENT = "#2563eb"
 MUTED = "#94a3b8"
+ET = ZoneInfo("America/New_York")  # Streamlit Cloud servers run on UTC
 
 st.set_page_config(page_title="NHL Dashboard", page_icon="🏒", layout="wide")
 
@@ -63,7 +65,7 @@ def game_status(g: dict) -> str:
     state = g["gameState"]
     if state in ("FUT", "PRE"):
         t = datetime.fromisoformat(g["startTimeUTC"].replace("Z", "+00:00"))
-        return t.astimezone().strftime("%-I:%M %p")
+        return t.astimezone(ET).strftime("%-I:%M %p ET")
     pd_ = g.get("periodDescriptor") or {}
     if state in ("OFF", "FINAL"):
         return "Final" + ("" if pd_.get("periodType") == "REG" else f' ({pd_.get("periodType")})')
@@ -76,7 +78,7 @@ def game_status(g: dict) -> str:
 
 # ---------- header ----------
 st.title("🏒 NHL Dashboard")
-st.caption(f"Live from api-web.nhle.com · refreshed {datetime.now().strftime('%b %-d, %-I:%M %p')} · cached 60s")
+st.caption(f"Live from api-web.nhle.com · refreshed {datetime.now(ET).strftime('%b %-d, %-I:%M %p')} ET · cached 60s")
 if st.button("Refresh now"):
     st.cache_data.clear()
     st.rerun()
